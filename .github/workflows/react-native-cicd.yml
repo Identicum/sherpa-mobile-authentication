@@ -30,7 +30,8 @@ env:
   EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
   EXPO_APPLE_ID: ${{ secrets.EXPO_APPLE_ID }}
   EXPO_APPLE_PASSWORD: ${{ secrets.EXPO_APPLE_PASSWORD }}
-  EXPO_TEAM_ID: ${{ secrets.EXPO_TEAM_ID }}
+  EXPO_APPLE_TEAM_ID: ${{ secrets.EXPO_TEAM_ID }}
+  EXPO_APPLE_TEAM_TYPE: COMPANY_OR_ORGANIZATION
   GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
   NODE_OPTIONS: --openssl-legacy-provider
 
@@ -142,6 +143,7 @@ jobs:
     needs: test
     if: (github.event_name == 'push' && (github.ref == 'refs/heads/main')) || github.event_name == 'workflow_dispatch'
     strategy:
+      fail-fast: false
       matrix:
         platform: [android, ios]
         include:
@@ -157,6 +159,14 @@ jobs:
           fetch-depth: 0
           # On a push to main, build the tag the test job created (it holds the version bump)
           ref: ${{ github.event_name == 'push' && format('v{0}', needs.test.outputs.version) || '' }}
+
+      # Gradle 8.14 (React Native 0.81) can't run on the runner's default JDK
+      - name: ☕ Setup Java 17
+        if: matrix.platform == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
       - name: 📦 Setup pnpm
         uses: pnpm/action-setup@v2
@@ -229,7 +239,7 @@ jobs:
         env:
           EXPO_APPLE_ID: ${{ secrets.EXPO_APPLE_ID }}
           EXPO_APPLE_PASSWORD: ${{ secrets.EXPO_APPLE_PASSWORD }}
-          EXPO_TEAM_ID: ${{ secrets.EXPO_TEAM_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ secrets.EXPO_TEAM_ID }}
           EXPO_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }} 
 
       - name: 📦 Upload build artifacts to GitHub
