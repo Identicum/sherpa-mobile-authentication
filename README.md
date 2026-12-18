@@ -97,11 +97,13 @@ The [React Native CI/CD](.github/workflows/react-native-cicd.yml) workflow runs 
 
 It can also be run by hand (*Run workflow*): that builds without bumping the version or submitting to the stores.
 
+The Expo project is `@identicum/oidc-demoapp-expo`, in the `identicum` Expo organization (`owner` in `app.json`). EAS keeps the signing credentials there (Android keystore, iOS distribution certificate and provisioning profile, App Store Connect API key) and the build numbers. Manage them with `npx eas-cli@latest credentials`; ask an owner of the organization for access.
+
 Repository secrets it needs:
 
 | Secret | What it is |
 |---|---|
-| `EXPO_ACCESS_TOKEN` | Expo access token for EAS |
+| `EXPO_ACCESS_TOKEN` | Expo access token with access to the project, preferably a robot user's token from the `identicum` organization |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Google service account key for the Play Store, base64-encoded |
 | `EXPO_APPLE_ID`, `EXPO_APPLE_PASSWORD`, `EXPO_TEAM_ID` | Apple account and team for App Store Connect |
 
