@@ -62,7 +62,7 @@ Settings that can't be changed in the app: `redirectUrl` and `usePKCE: true`, se
 ### Prerequisites
 
 - Android Studio and/or Xcode
-- Node.js, pnpm and npx
+- Node.js 22, pnpm and npx
 - For Android:
 
   ```bash
@@ -106,6 +106,8 @@ Repository secrets it needs:
 | `EXPO_ACCESS_TOKEN` | Expo access token with access to the project, preferably a robot user's token from the `identicum` organization |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Google service account key for the Play Store, base64-encoded |
 | `EXPO_APPLE_ID`, `EXPO_APPLE_PASSWORD`, `EXPO_TEAM_ID` | Apple account and team for App Store Connect |
+
+`ios/oidcdemoappexpo/Info.plist` declares `ITSAppUsesNonExemptEncryption` as `false`: the app only uses the encryption built into iOS (HTTPS and the keychain), so App Store Connect doesn't ask the export compliance question for each build.
 
 The submit settings are in `eas.json` (Play Store track, App Store Connect app id). To submit by hand, see [Expo's submit docs](https://docs.expo.dev/submit/introduction/).
 
