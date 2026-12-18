@@ -3,7 +3,7 @@
     "name": "oidc-demoapp-expo",
     "slug": "oidc-demoapp-expo",
     "owner": "identicum",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.identicum.demo.mobile",
