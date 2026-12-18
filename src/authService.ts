@@ -56,12 +56,18 @@ const getRefreshToken = (authResult: AuthResultWithExpiry): string => {
   return authResult.refreshToken ?? "";
 };
 
-// Helper to get refresh token expiry from additional parameters
-const getRefreshExpiryMs = (authResult: AuthResultWithExpiry): number => {
+// Helper to get the refresh token's expiry (epoch ms) from the token response.
+// refresh_expires_in (seconds) is Keycloak's; it is 0 for offline tokens, which
+// don't expire, and other IdPs may not send it: both give 0 (unknown).
+const getRefreshExpiry = (authResult: AuthResultWithExpiry): number => {
   const refreshExpiresRaw =
     authResult.additionalParameters?.refresh_expires_in ??
     authResult.tokenAdditionalParameters?.refresh_expires_in;
-  return Number(refreshExpiresRaw ?? 0) * 1000;
+  const refreshExpiresIn = Number(refreshExpiresRaw ?? 0);
+  if (!(refreshExpiresIn > 0)) {
+    return 0;
+  }
+  return Date.now() + refreshExpiresIn * 1000;
 };
 
 // Store tokens securely
@@ -85,7 +91,7 @@ const storeTokens = async (
     console.info("[AuthService] Credentials saved successfully");
 
     const accessExpiry = getAccessExpiry(authResult);
-    const refreshExpiry = getRefreshExpiryMs(authResult);
+    const refreshExpiry = getRefreshExpiry(authResult);
 
     console.info(
       `[AuthService] Access token expires at: ${new Date(accessExpiry).toISOString()}`,
@@ -127,6 +133,14 @@ const getTokens = async (): Promise<AuthTokens | null> => {
 
     // Check if access token has expired first
     if (now >= accessExpiry) {
+      // Don't send a refresh token the IdP will reject (0: expiry unknown, try it)
+      if (refreshExpiry > 0 && now >= refreshExpiry) {
+        console.info(
+          "[AuthService] Access and refresh tokens expired, clearing tokens",
+        );
+        await clearTokens();
+        return null;
+      }
       console.info("[AuthService] Access token expired, attempting refresh");
       // Try to refresh the token
       const newTokens = await refreshTokens();
@@ -207,7 +221,6 @@ const refreshTokens = async (): Promise<AuthTokens | null> => {
     await storeTokens(authResult);
 
     const accessExp = getAccessExpiry(authResult);
-    const refreshExpiresRaw = getRefreshExpiryMs(authResult);
 
     console.info(
       `[AuthService] Token refresh complete - new expiry: ${new Date(accessExp).toISOString()}`,
@@ -218,8 +231,7 @@ const refreshTokens = async (): Promise<AuthTokens | null> => {
       accessTokenExpirationDate: accessExp,
       idToken: authResult.idToken,
       refreshToken: getRefreshToken(authResult),
-      refreshTokenExpirationDate:
-        Date.now() + refreshExpiresRaw,
+      refreshTokenExpirationDate: getRefreshExpiry(authResult),
     };
   } catch (error) {
     console.warn("[AuthService] Token refresh failed:", error);
@@ -270,7 +282,6 @@ const login = async (): Promise<AuthTokens | null> => {
     const stored = await storeTokens(authResult);
     if (stored) {
       const accessExp = getAccessExpiry(authResult);
-      const refreshExpiresRaw = getRefreshExpiryMs(authResult);
       console.info(
         `[AuthService] Login successful - accessToken expires: ${new Date(accessExp).toISOString()}`,
       );
@@ -279,8 +290,7 @@ const login = async (): Promise<AuthTokens | null> => {
         accessTokenExpirationDate: accessExp,
         idToken: authResult.idToken,
         refreshToken: getRefreshToken(authResult),
-        refreshTokenExpirationDate:
-          Date.now() + refreshExpiresRaw,
+        refreshTokenExpirationDate: getRefreshExpiry(authResult),
       };
     }
     console.warn("[AuthService] Login failed - token storage unsuccessful");
