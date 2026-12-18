@@ -74,7 +74,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setIsLoading(true);
         try {
             if (idToken) {
-                await authService.logoutUser(idToken);
+                await authService.logoutUser(idToken, authData?.refreshToken);
             }
             console.info('[AuthContext] Logout service completed, clearing state');
             setAuthData(null);
