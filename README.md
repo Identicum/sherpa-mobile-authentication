@@ -8,12 +8,12 @@ Mobile demo app for Android and iOS that logs in to an OpenID Connect IdP (Keycl
 
 ## What it does
 
-- **Login**: opens the IdP's login page in the system browser and gets the access, refresh and ID tokens.
+- **Login**: opens the IdP's login page in the system browser and gets the access, refresh and ID tokens. With the default scopes the refresh token is an offline token (`offline_access`).
 - **Home**: shows the three tokens and when the access and refresh tokens expire. Each token can be copied or opened in jwt.io.
 - **Account menu** (icon at the top right of Home):
   - **Account**: opens the account page URL, by default Keycloak's account console.
   - **Logs**: the app's own log.
-  - **Logout**: calls the IdP's logout (end session endpoint) with the ID token and clears the tokens on the device. The tokens are cleared even if the IdP call fails.
+  - **Logout**: revokes the refresh token (the IdP's logout doesn't end an offline session), calls the IdP's logout (end session endpoint) with the ID token, and clears the tokens on the device. The tokens are cleared even if the IdP calls fail.
   - **Delete Account**: opens the delete account URL, by default Keycloak's `delete_account` action.
 - **Configuration** (gear icon on the Login screen): the IdP settings, changed in the app without a new build. See [Configuration](#configuration).
 - **Logs** (list icon on the Login screen, or the account menu): everything the app writes to its console, including third-party libraries, kept on the device (last 1000 entries). It can be copied or cleared.
@@ -21,7 +21,7 @@ Mobile demo app for Android and iOS that logs in to an OpenID Connect IdP (Keycl
 Session handling:
 
 - The tokens are kept in the keychain (Android Keystore with AES-GCM), readable only on this device while it's unlocked, and protected by biometrics or the device passcode. Their expiry times are kept in the app's storage.
-- When the app starts or comes back to the foreground and the access token has expired, it refreshes the tokens. If the refresh fails, it clears them and shows "Session Expired".
+- When the app starts or comes back to the foreground and the access token has expired, it refreshes the tokens. If the refresh token has expired too (by the `refresh_expires_in` Keycloak sends), or the refresh fails, it clears them and shows "Session Expired".
 
 ## IdP configuration
 
@@ -31,6 +31,7 @@ Create a public OIDC client in the realm. In Keycloak:
 - **Client authentication**: off (public client). **Standard flow**: on.
 - **PKCE**: method `S256`.
 - **Valid redirect URIs** and **Valid post logout redirect URIs**: `com.identicum.demo.mobile.auth:/callback`.
+- **Client scopes**: `offline_access` as an optional scope (the app requests it by default), and users with the `offline_access` role (in the realm's default roles). The refresh token then lasts the realm's *Offline Session Idle*.
 - **Delete Account** (optional): enable the realm's *Delete Account* required action and give users the `account` client's `delete-account` role.
 
 The redirect URI is fixed in the app. Changing it means changing `src/configService.ts`, `src/screens/HomeScreen.tsx` and the Android project (`appAuthRedirectScheme` in `android/app/build.gradle`, and the intent filter in `AndroidManifest.xml`).
@@ -43,7 +44,7 @@ The defaults are in `src/configService.ts` (`defaultConfig`). They point to Iden
 |---|---|
 | Issuer | `https://idp.demo.idsherpa.com/realms/demo` |
 | Client ID | `oidc_demoapp_expo` |
-| Scopes | `openid`, `profile`, `email` |
+| Scopes | `openid`, `profile`, `email`, `offline_access` |
 | Additional parameters | none (`sherpa_device_id` is added at login, see below) |
 | Account page URL | `https://idp.demo.idsherpa.com/realms/demo/account/` |
 | Delete account URL | the realm's authorization endpoint with `kc_action=delete_account` |

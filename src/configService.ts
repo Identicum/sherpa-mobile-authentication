@@ -16,7 +16,7 @@ export type CustomConfig = Omit<
 export const defaultConfig: CustomConfig = {
   issuer: "https://idp.demo.idsherpa.com/realms/demo",
   clientId: "oidc_demoapp_expo",
-  scopes: ["openid", "profile", "email"],
+  scopes: ["openid", "profile", "email", "offline_access"],
   accountPageUrl: "https://idp.demo.idsherpa.com/realms/demo/account/",
   deleteAccountUrl:
     "https://idp.demo.idsherpa.com/realms/demo/protocol/openid-connect/auth?response_type=code&client_id=oidc_demoapp_expo&redirect_uri=com.identicum.demo.mobile.auth:/callback&kc_action=delete_account",

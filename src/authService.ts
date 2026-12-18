@@ -2,6 +2,7 @@ import * as Keychain from "react-native-keychain";
 import {
   authorize,
   refresh,
+  revoke,
   logout,
   AuthorizeResult,
   RefreshResult,
@@ -57,8 +58,8 @@ const getRefreshToken = (authResult: AuthResultWithExpiry): string => {
 };
 
 // Helper to get the refresh token's expiry (epoch ms) from the token response.
-// refresh_expires_in (seconds) is Keycloak's; it is 0 for offline tokens, which
-// don't expire, and other IdPs may not send it: both give 0 (unknown).
+// refresh_expires_in (seconds) is Keycloak's, also for offline tokens; other IdPs
+// may not send it, and Keycloak before 26 sent 0 for offline tokens: 0 (unknown).
 const getRefreshExpiry = (authResult: AuthResultWithExpiry): number => {
   const refreshExpiresRaw =
     authResult.additionalParameters?.refresh_expires_in ??
@@ -302,10 +303,37 @@ const login = async (): Promise<AuthTokens | null> => {
 };
 
 // Logout
-const logoutUser = async (idToken: string): Promise<boolean> => {
+const logoutUser = async (
+  idToken: string,
+  refreshToken?: string,
+): Promise<boolean> => {
   console.info("[AuthService] Logout initiated");
   try {
     const config = await getAuthConfig();
+
+    // The IdP's logout doesn't end an offline session: revoking its token does
+    if (refreshToken) {
+      try {
+        console.info("[AuthService] Revoking refresh token");
+        // typed as void, but resolves with the fetch Response (not rejected on HTTP errors)
+        const response: unknown = await revoke(config, {
+          tokenToRevoke: refreshToken,
+          sendClientId: true,
+        });
+        if (response instanceof Response && !response.ok) {
+          console.warn(
+            `[AuthService] Refresh token revocation failed: HTTP ${response.status}`,
+          );
+        } else {
+          console.info("[AuthService] Refresh token revoked");
+        }
+      } catch (error) {
+        console.warn(
+          "[AuthService] Refresh token revocation failed (continuing):",
+          error,
+        );
+      }
+    }
 
     console.info("[AuthService] Calling OIDC logout endpoint");
     await logout(config, {
