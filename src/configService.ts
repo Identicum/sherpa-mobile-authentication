@@ -46,12 +46,14 @@ export const getStoredConfig = async (): Promise<typeof defaultConfig> => {
 export const getAuthConfig = async (): Promise<AuthConfiguration> => {
   let config = await getStoredConfig();
 
+  // Always send the device id; a sherpa_device_id set in the configuration wins
   if (!config.additionalParameters?.sherpa_device_id) {
     const deviceId = await DeviceInfo.getUniqueId();
     config = {
       ...config,
       additionalParameters: {
-        ...config.additionalParameters
+        ...config.additionalParameters,
+        sherpa_device_id: deviceId,
       },
     };
   }

@@ -2,6 +2,7 @@
   "expo": {
     "name": "oidc-demoapp-expo",
     "slug": "oidc-demoapp-expo",
+    "owner": "identicum",
     "version": "1.0.4",
     "icon": "./assets/icon.png",
     "ios": {

@@ -44,7 +44,7 @@ The defaults are in `src/configService.ts` (`defaultConfig`). They point to Iden
 | Issuer | `https://idp.demo.idsherpa.com/realms/demo` |
 | Client ID | `oidc_demoapp_expo` |
 | Scopes | `openid`, `profile`, `email` |
-| Additional parameters | none |
+| Additional parameters | none (`sherpa_device_id` is added at login, see below) |
 | Account page URL | `https://idp.demo.idsherpa.com/realms/demo/account/` |
 | Delete account URL | the realm's authorization endpoint with `kc_action=delete_account` |
 
@@ -52,7 +52,8 @@ Every setting can be changed in the app's **Configuration** screen and is saved 
 
 - **Additional parameters**: a JSON object of extra parameters sent with the authorization request.
 - **Delete account URL**: can use the placeholders `{ISSUER}`, `{CLIENT_ID}` and `{REDIRECT_URI}`.
-- **Reset to Default** restores the defaults and adds the additional parameter `sherpa_device_id` with the device's unique id, so the IdP can tell devices apart. The defaults don't include it, so a fresh install doesn't send it until the configuration is reset.
+- **`sherpa_device_id`**: every authorization request carries this additional parameter with the device's unique id, so the IdP can tell devices apart. A `sherpa_device_id` set in the additional parameters takes precedence.
+- **Reset to Default** restores the defaults, with `sherpa_device_id` filled in.
 
 Settings that can't be changed in the app: `redirectUrl` and `usePKCE: true`, set in `getAuthConfig` in `src/configService.ts`. To test against an IdP over plain HTTP, add `dangerouslyAllowInsecureHttpRequests: true` there (Android only, for testing only).
 
@@ -90,17 +91,19 @@ Type check: `npx tsc --noEmit`. Code conventions are in [AGENTS.md](AGENTS.md).
 
 The [React Native CI/CD](.github/workflows/react-native-cicd.yml) workflow runs on every push to `main`, except pushes that only change Markdown files, `LICENSE` or `docs/`:
 
-1. Type check, then bump the patch version in `app.json` from the latest `vX.Y.Z` tag, commit it to `main` (`chore: bump version to X.Y.Z`) and push the new tag.
-2. Build the production Android App Bundle and iOS archive with EAS (local build on the runner).
+1. Type check, then bump the patch version from the latest `vX.Y.Z` tag, commit it to `main` (`chore: bump version to X.Y.Z`) and push the new tag. The version is written to `app.json` and to the native projects, which is where the builds read it from: `versionName` in `android/app/build.gradle`, and `CFBundleShortVersionString` in `ios/oidcdemoappexpo/Info.plist` plus `MARKETING_VERSION` in the Xcode project. The build numbers (`versionCode`, `CFBundleVersion`) are kept by EAS and raised on every build (`appVersionSource: remote` in `eas.json`).
+2. Build the production Android App Bundle and iOS archive from that tag with EAS (local build on the runner).
 3. Submit them to the Play Store (internal track) and to App Store Connect, and keep the builds as workflow artifacts for 7 days.
 
 It can also be run by hand (*Run workflow*): that builds without bumping the version or submitting to the stores.
+
+The Expo project is `@identicum/oidc-demoapp-expo`, in the `identicum` Expo organization (`owner` in `app.json`). EAS keeps the signing credentials there (Android keystore, iOS distribution certificate and provisioning profile, App Store Connect API key) and the build numbers. Manage them with `npx eas-cli@latest credentials`; ask an owner of the organization for access.
 
 Repository secrets it needs:
 
 | Secret | What it is |
 |---|---|
-| `EXPO_ACCESS_TOKEN` | Expo access token for EAS |
+| `EXPO_ACCESS_TOKEN` | Expo access token with access to the project, preferably a robot user's token from the `identicum` organization |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Google service account key for the Play Store, base64-encoded |
 | `EXPO_APPLE_ID`, `EXPO_APPLE_PASSWORD`, `EXPO_TEAM_ID` | Apple account and team for App Store Connect |
 
